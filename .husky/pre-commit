@@ -1,0 +1,12 @@
+set -e
+
+bun run check
+
+# Biome reads working files even with --staged. Also check the index when it differs.
+if ! git diff --quiet; then
+  snapshot=$(mktemp -d)
+  trap 'rm -rf "$snapshot"' EXIT
+  git checkout-index --all --prefix="$snapshot/"
+  export PATH="$PWD/node_modules/.bin:$PATH"
+  (cd "$snapshot" && bun run check)
+fi

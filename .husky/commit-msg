@@ -1,0 +1,30 @@
+export LC_ALL=C
+header=$(head -n 1 "$1")
+header=${header%"$(printf '\r')"}
+
+if [ "${#header}" -gt 120 ] || printf '%s\n' "$header" | grep -q '[^[:print:]]'; then
+  echo "The commit header must contain at most 120 printable ASCII characters." >&2
+  exit 1
+fi
+
+if ! printf '%s\n' "$header" | grep -Eq '^(feat|chore|fix|test|docs|refactor)(\([^()[:space:]]+\))?: [^[:space:]]'; then
+  echo "Use <type>: <content> or <type>(<scope>): <content>." >&2
+  echo "Allowed types: feat, chore, fix, test, docs, refactor." >&2
+  exit 1
+fi
+
+case "$header" in
+  'chore(tool!): '*) exit 0 ;;
+esac
+
+# Disable rename detection so moving a hook out of .husky counts as a deletion.
+if ! git diff --cached --quiet --no-renames -- .husky '.huskyrc*' 'husky.config.*' ||
+   ! git diff --cached --quiet --no-renames -G'husky|HUSKY' -- package.json bun.lock; then
+  echo "Husky changes require the prefix 'chore(tool!): '." >&2
+  exit 1
+fi
+
+if ! git diff --cached --quiet --no-renames -- ':(glob)**/biome.json' ':(glob)**/biome.jsonc'; then
+  echo "Biome configuration changes require the prefix 'chore(tool!): '." >&2
+  exit 1
+fi
